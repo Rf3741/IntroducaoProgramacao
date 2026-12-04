@@ -38,51 +38,49 @@ int menu(){
     return opcao;
 }
 
+int numGarrafas(int fase){          // facil: 5, medio: 7, dificil: 9
+    return fase * 2 + 3;
+}
+
+int numCores(int fase){             // facil: 3, medio: 5, dificil: 7
+    return fase * 2 + 1;
+}
+
 void gerarGarrafas(int fase, int garrafas[][4]){    
 
     srand(time(NULL));
     int aleatorio = rand();
 
-    int qGarrafas = fase*2 + 4; //fase 1: 6, fase 2: 8...
+    int qGarrafas = numGarrafas(fase);
+    int qCores = numCores(fase);
 
-    for (int j = 0; j < qGarrafas; j++){
+    // comeca com todas as garrafas vazias
+    for (int i = 0; i < qGarrafas; i++){
+        for (int j = 0; j < 4; j++){
+            garrafas[i][j] = 0;
+        }
+    }
+
+    for (int j = 0; j < qCores; j++){
         for (int i = 0; i < 4; i++){
             int corValida = 0;
             do {
-                int cor = ((aleatorio) % (qGarrafas - 1)); // 0-3 na fase 1
+                int cor = ((aleatorio) % qCores + 1); // 1-3 na fase 1
                 int corAtual = 0;
-
-                if (cor == 0){
-                    for (int k = 0; k < qGarrafas; k++){
-                        for (int l = 0; l < 4; l++){
-                            if (garrafas[k][l] == cor){
-                                corAtual++;
-                            }
+                
+                for (int k = 0; k < qGarrafas; k++){
+                    for (int l = 0; l < 4; l++){
+                        if (garrafas[k][l] == cor){
+                            corAtual++;
                         }
                     }
-                    if (corAtual < 8){
-                        garrafas[j][i] = cor;
-                        aleatorio = rand();
-                        corValida = 1;
-                    } else {
-                        aleatorio = rand();
-                    }
+                }
+                if (corAtual < 4) {
+                    aleatorio = rand();
+                    garrafas[j][i] = cor;
+                    corValida = 1;
                 } else {
-                    for (int k = 0; k < qGarrafas; k++){
-                        for (int l = 0; l < 4; l++){
-                            if (garrafas[k][l] == cor){
-                                corAtual++;
-                            }
-                        }
-                    }
-
-                    if (corAtual < 4) {
-                        aleatorio = rand();
-                        garrafas[j][i] = cor;
-                        corValida = 1;
-                    } else {
-                        aleatorio = rand();
-                    }
+                    aleatorio = rand();
                 }
                 
             } while (corValida == 0);
@@ -99,28 +97,28 @@ void gerarGarrafas(int fase, int garrafas[][4]){
         printf("\n");
     }
 
-    for (int i = 0; i < qGarrafas; i++){
-        for (int p = 0; p < 3; p++){           // repete a passada 3 vezes
-            for (int j = 0; j < 3; j++){       // até 2, por causa do j+1
-                if (garrafas[i][j] == 0 && garrafas[i][j+1] != 0){
-                    garrafas[i][j] = garrafas[i][j+1];
-                    garrafas[i][j+1] = 0;
-                }
-            }
-        }
-    }
+    //for (int i = 0; i < qGarrafas; i++){
+    //    for (int p = 0; p < 3; p++){           // repete a passada 3 vezes
+    //        for (int j = 0; j < 3; j++){       // até 2, por causa do j+1
+    //            if (garrafas[i][j] == 0 && garrafas[i][j+1] != 0){
+    //                garrafas[i][j] = garrafas[i][j+1];
+    //                garrafas[i][j+1] = 0;
+    //            }
+    //        }
+    //    }
+    //}
 
-    for (int i = 0; i < qGarrafas; i++){
-        for (int j = 0; j < 4; j++){
-            printf("%d\n", garrafas[i][j]);
-        }
-        printf("\n");
-    }
+    //for (int i = 0; i < qGarrafas; i++){
+    //    for (int j = 0; j < 4; j++){
+    //        printf("%d\n", garrafas[i][j]);
+    //    }
+    //    printf("\n");
+    //}
 }
 
 int printInterface(int fase, int garrafas[][4]){
     for (int j = 3; j >= 0; j--){
-        for (int i = 0; i < (fase * 2 + 4); i++){
+        for (int i = 0; i < numGarrafas(fase); i++){
             int corGarrafa = garrafas[i][j];
             switch (corGarrafa){
                 case 1:
@@ -166,45 +164,53 @@ int topo(int garrafa[4]){            // -1 se estiver vazia
     return t;
 }
 
-void jogada(int garrafas[][4], int fase){
+// retorna 1 se a jogada foi feita, 0 se foi invalida e -1 se o jogador digitou 0 (voltar ao menu)
+int jogada(int garrafas[][4], int fase){
 
     int escolha1 = 0, escolha2 = 0;
+    int qGarrafas = numGarrafas(fase);
+    int invalida = 0;
+
     do {
-        if (escolha1 < 0 || escolha1 > (fase * 2 + 4)) {
+        printf("qual garrafa deseja virar? (0 para voltar ao menu)\n");
+        scanf("%d", &escolha1);
+        if (escolha1 == 0) return -1;
+        invalida = (escolha1 < 1 || escolha1 > qGarrafas);
+        if (invalida) {
             printf("Escolha Invalida! Escolha outra garrafa!\n");
         }
-        printf("qual garrafa deseja virar?\n");
-        scanf("%d", &escolha1);
-    } while (escolha1 < 0 || escolha1 > (fase * 2 + 4));
+    } while (invalida);
     
     do {
-        if (escolha2 < 0 || escolha2 > (fase * 2 + 4) || escolha2 == escolha1) {
+        printf("deseja virar a garrafa %d em qual garrafa? (0 para voltar ao menu)\n", escolha1);
+        scanf("%d", &escolha2);
+        if (escolha2 == 0) return -1;
+        invalida = (escolha2 < 1 || escolha2 > qGarrafas || escolha2 == escolha1);
+        if (invalida) {
             printf("Escolha Invalida! Escolha outra garrafa!\n");
         }
-        printf("deseja virar a garrafa %d em qual garrafa?\n", escolha1);
-        scanf("%d", &escolha2);
-    } while (escolha2 < 0 || escolha2 > (fase * 2 + 4) || escolha1 == escolha2);
+    } while (invalida);
     
     escolha1--;
     escolha2--;
     int t1 = topo(garrafas[escolha1]);
     int t2 = topo(garrafas[escolha2]);
 
-    if (escolha1 == escolha2 || t1 == -1){
-        printf("Jogada invalida\n");
+    if (t1 == -1){
+        printf("Essa garrafa esta vazia\n");
+        return 0;
     } else if (t2 == 3){
         printf("Essa garrafa esta cheia\n");
+        return 0;
     } else if (t2 != -1 && garrafas[escolha2][t2] != garrafas[escolha1][t1]){
         printf("As cores nao combinam\n");
-    } else {
-        int cor = garrafas[escolha1][t1];
-        while (t1 >= 0 && garrafas[escolha1][t1] == cor && t2 < 3){
-            t2++;
-            garrafas[escolha2][t2] = cor;
-            garrafas[escolha1][t1] = 0;
-            t1--;
-        }
+        return 0;
     }
+
+    // move uma unidade: entra na posicao acima do topo do destino
+    garrafas[escolha2][t2 + 1] = garrafas[escolha1][t1];
+    garrafas[escolha1][t1] = 0;
+    return 1;
 }
 
 int jogar(int fase, int garrafas[][4]){
@@ -213,8 +219,12 @@ int jogar(int fase, int garrafas[][4]){
 
     do {
         printInterface(fase, garrafas);
-        jogada(garrafas, fase);
-        movimentos++;
+        int resultado = jogada(garrafas, fase);
+        if (resultado == 1) {
+            movimentos++;
+        } else if (resultado == -1) {
+            jogando = 1;        // jogador digitou 0: volta ao menu
+        }
     } while (jogando == 0);
 }
 
